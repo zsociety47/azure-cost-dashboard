@@ -282,7 +282,9 @@ A subscription budget and an activity-log workspace can warn a person before a b
 | 6 | The group has no policy assignment | `./scripts/verify.sh` line 7 | ✅ 26 Nov 2026 |
 | 7 | The Logic App container exists | `./scripts/verify.sh` line 8 | ✅ 26 Nov 2026 |
 | 8 | The diagnostic setting sends three categories to `log-cost` | `./scripts/verify.sh` line 9 | ✅ 26 Nov 2026 |
-| 9 | `terraform plan` reports no changes after apply | `./scripts/verify.sh` line 10 | ✅ 26 Nov 2026 |
+| 9 | `terraform plan` reports no changes after apply | `./scripts/verify.sh` line 10 | ✅ 26 Nov 2026, laptop |
+
+**Live, 26 Nov 2026:** GitHub Plan run `45925153155` on pull request 1 failed. OpenID Connect sign-in, format, init, and validate passed. Plan stopped with `Error: No value for required variable` on `alert_email`. It did not reach the subscription budget or the diagnostic setting, so there is no authorization error to record for those two. The job did not post a plan comment. Verify did not run.
 
 ## What's in this repository
 
@@ -342,3 +344,4 @@ The budget amount of 200 is a warning line, not a charge and not a cap. The work
 - **The budget id has to be a path.** The first plan failed with `parsing the Subscription ID: the number of segments didn't match`. The data source returns the id alone. `azurerm_consumption_budget_subscription` in provider 5.10.0 requires `/subscriptions/<id>`. `budget.tf` now builds that path. The id was not printed.
 - **Plan on November 26, 2026.** After that fix, `terraform plan -input=false` printed `Plan: 6 to add, 0 to change, 0 to destroy.` The six are the group, the workspace, the action group, the budget, the Logic App, and the diagnostic setting. The email printed as `(sensitive value)`.
 - **Apply on November 26, 2026.** `terraform apply -auto-approve -input=false` printed `Apply complete! Resources: 6 added, 0 changed, 0 destroyed.` Names: `rg-cost-poc-zeon01`, `log-cost`, `ag-cost`, `budget-cost-zeon01`, `logic-cost`, `diag-cost-zeon01`. State is the remote blob `cost-dashboard.tfstate`. `az group exists --name rg-cost-poc-zeon01` printed `true`. `./scripts/verify.sh` printed 9 PASS and 1 FAIL. Line 6 failed because Cost Management returned no month-to-date rows. That is not a spend crossing and is not invented as a pass. Verify line 10: `terraform plan` reported no changes.
+- **GitHub Plan on pull request 1, 26 Nov 2026.** Run `45925153155` failed in the Plan step. Sign-in with OpenID Connect, format, init, and validate passed. The error text was `No value for required variable` on `alert_email`. There was no `Plan:` line. The subscription budget and the diagnostic setting were not reached, so this run does not show whether the GitHub identity can read them.
