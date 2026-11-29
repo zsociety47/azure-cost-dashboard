@@ -60,7 +60,7 @@ tags_ok="$(printf '%s' "$group_json" | python3 -c '
 import json, sys
 tags = json.load(sys.stdin).get("tags") or {}
 ok = (
-    tags.get("lifetime") == "1d"
+    tags.get("lifetime") == "keep"
     and tags.get("owner") == "zeon"
     and tags.get("project") == "08-azure-cost-dashboard"
     and bool(tags.get("created"))
@@ -68,9 +68,9 @@ ok = (
 print("yes" if ok else "no")
 ')"
 if [[ "$tags_ok" == "yes" ]]; then
-  pass 2 "Resource group has lifetime, owner, project, and created"
+  pass 2 "Resource group has lifetime keep, owner, project, and created"
 else
-  fail 2 "Resource group has lifetime, owner, project, and created"
+  fail 2 "Resource group has lifetime keep, owner, project, and created"
 fi
 
 scope="$(printf '%s' "$group_json" | python3 -c '

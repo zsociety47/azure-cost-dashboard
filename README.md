@@ -11,7 +11,7 @@ Not recorded yet.
 - **What it is:** a monthly budget on the Azure subscription, plus a workspace that receives the subscription activity log. The budget emails an action group at 25, 50, and 100 percent of 200. It does not stop spending.
 - **What's automated:** Terraform creates the resource group, the Log Analytics workspace, the action group, the budget, an empty Logic App, and the diagnostic setting. `./scripts/verify.sh` checks them after they exist. `./scripts/teardown.sh` removes them after the resource group name is typed.
 - **Why it's secure:** the alert address is not in the repository. State is stored in a shared account with shared keys off, and Terraform signs in with Microsoft Entra. The published outputs are names only.
-- **Result:** Laptop apply 26 Nov 2026: 6 added. `./scripts/verify.sh` 9 PASS, 1 FAIL (Cost Management empty rows). **Live 29 Nov 2026:** `az group exists --name rg-cost-poc-zeon01` printed `false` (nightly sweep, `lifetime=1d`). Keep group `rg-tfstate-zeon01` printed `true`. Subscription budget `budget-cost-zeon01` is still listed. Entra app `github-actions-azure-cost-dashboard` count 1. GitHub Plan on [pull request 1](https://github.com/zsociety47/azure-cost-dashboard/pull/1): first run OpenID Connect succeeded then failed on missing `alert_email`; after that secret was set, rerun `45925153155` failed `403 AuthorizationFailed` reading the resource group. Do not merge. Do not push `main`.
+- **Result:** Laptop apply 26 Nov 2026: 6 added. Sweep deleted the group (`lifetime=1d`). **Live 29 Nov 2026 evening:** group recreated with `lifetime=keep`. `az group exists --name rg-cost-poc-zeon01` printed `true`. `az group show --query tags.lifetime` printed `keep`. Laptop apply: 4 added (group, workspace, action group, Logic App); budget and diagnostic were leftovers. `terraform plan` then printed no changes. `./scripts/verify.sh` 10 PASS. Pipeline-foundation apply: 1 added (GitHub Contributor on the new group). GitHub Plan on [pull request 1](https://github.com/zsociety47/azure-cost-dashboard/pull/1) is the next check. Do not merge. Do not push `main`.
 
 Part of [Cloud Projects](https://github.com/zsociety47/cloud-projects). Technical details are in [Technical findings](#technical-findings) at the bottom.
 
@@ -51,9 +51,9 @@ Do not commit `.env`.
 *Automated by `tags.tf` and `resource_group.tf`.*
 
 1. The group name is `rg-cost-poc-zeon01`, in East US.
-2. The tags include `lifetime = 1d`, `owner`, `project`, and `created`. The nightly delete reads `lifetime = 1d`.
+2. The tags include `lifetime = keep`, `owner`, `project`, and `created`. The nightly delete only removes `lifetime = 1d`. This group stays because GitHub Contributor for the shared pipeline sits on it.
 
-<!-- ![Resource group tags, including lifetime 1d](docs/images/step-02-resource-group.png) -->
+<!-- ![Resource group tags, including lifetime keep](docs/images/step-02-resource-group.png) -->
 
 ### Step 3: Create the workspace
 
@@ -274,19 +274,21 @@ A subscription budget and an activity-log workspace can warn a person before a b
 
 | # | Criterion | How it is checked | Result |
 |---|-----------|-------------------|--------|
-| 1 | The group is in East US and has the four sweep tags | `./scripts/verify.sh` lines 1 and 2 | ✅ 26 Nov 2026 |
+| 1 | The group is in East US and has lifetime keep, owner, project, and created | `./scripts/verify.sh` lines 1 and 2 | ✅ 29 Nov 2026 (`keep`) |
 | 2 | The workspace is PerGB2018 for 30 days with no reservation | `./scripts/verify.sh` line 3 | ✅ 26 Nov 2026 |
 | 3 | The action group has one email receiver and does not print the address | `./scripts/verify.sh` line 4 | ✅ 26 Nov 2026 |
 | 4 | The budget is 200, monthly, from 2026-11-01, with three GreaterThan Actual alerts | `./scripts/verify.sh` line 5 | ✅ 26 Nov 2026 |
-| 5 | Spend under the first line does not count as a fired alert | `./scripts/verify.sh` line 6 | ❌ 26 Nov 2026: Cost Management returned no rows |
+| 5 | Spend under the first line does not count as a fired alert | `./scripts/verify.sh` line 6 | ✅ 29 Nov 2026 |
 | 6 | The group has no policy assignment | `./scripts/verify.sh` line 7 | ✅ 26 Nov 2026 |
 | 7 | The Logic App container exists | `./scripts/verify.sh` line 8 | ✅ 26 Nov 2026 |
 | 8 | The diagnostic setting sends three categories to `log-cost` | `./scripts/verify.sh` line 9 | ✅ 26 Nov 2026 |
-| 9 | `terraform plan` reports no changes after apply | `./scripts/verify.sh` line 10 | ✅ 26 Nov 2026, laptop |
+| 9 | `terraform plan` reports no changes after apply | `./scripts/verify.sh` line 10 | ✅ 29 Nov 2026, laptop |
 
 **Live, 26 Nov 2026:** GitHub Plan run `45925153155` on pull request 1 failed. OpenID Connect sign-in, format, init, and validate passed. Plan stopped with `Error: No value for required variable` on `alert_email`. It did not reach the subscription budget or the diagnostic setting. The job did not post a plan comment. Verify did not run.
 
-**Live, 29 Nov 2026:** `az group exists --name rg-cost-poc-zeon01` printed `false`. Keep state group printed `true`. `budget-cost-zeon01` is still listed (subscription scoped; the sweep does not delete it). After `TF_VAR_alert_email` was added as a GitHub secret and passed through the reusable plan job, the same run reran. OpenID Connect, format, init, and validate passed. `TF_VAR_alert_email` was present (masked). Plan failed: `403 AuthorizationFailed` on `Microsoft.Resources/subscriptions/resourceGroups/read` for `rg-cost-poc-zeon01`. GitHub Contributor was on that group; the sweep removed the group and the assignment. Recreating the group on the laptop is not enough: `pipeline-foundation` has to put Contributor back. Do not grant subscription-wide rights without a go. Do not merge this pull request.
+**Live, 29 Nov 2026 (afternoon):** `az group exists --name rg-cost-poc-zeon01` printed `false`. Keep state group printed `true`. `budget-cost-zeon01` is still listed (subscription scoped; the sweep does not delete it). After `TF_VAR_alert_email` was added as a GitHub secret and passed through the reusable plan job, the same run reran. OpenID Connect, format, init, and validate passed. `TF_VAR_alert_email` was present (masked). Plan failed: `403 AuthorizationFailed` on `Microsoft.Resources/subscriptions/resourceGroups/read` for `rg-cost-poc-zeon01`. GitHub Contributor was on that group; the sweep removed the group and the assignment.
+
+**Live, 29 Nov 2026 (evening):** Recreated the group with `lifetime=keep` so the nightly sweep will not delete it again. Laptop apply: 4 added, 0 changed, 0 destroyed. `tags.lifetime` printed `keep`. Foundation apply: 1 added (`github_pipeline_contributor` on `rg-cost-poc-zeon01`). `./scripts/verify.sh` 10 PASS. Do not merge this pull request. Do not push `main`.
 
 ## What's in this repository
 
@@ -295,7 +297,7 @@ backend.tf                 remote state blob cost-dashboard.tfstate
 versions.tf                Terraform ~> 1.15, azurerm 5.10.0
 provider.tf                Azure CLI login, no provider registration
 variables.tf               names, amounts, and the alert address variable
-tags.tf                    lifetime 1d and created
+tags.tf                    lifetime keep and created
 resource_group.tf          rg-cost-poc-zeon01
 log_analytics.tf           log-cost
 action_group.tf            ag-cost
@@ -320,7 +322,7 @@ docs/architecture/         draft picture, not the final one
 
 ## Cost
 
-The budget amount of 200 is a warning line, not a charge and not a cap. The workspace bills for gigabytes ingested under `PerGB2018`. Forwarding the subscription activity log can add to that bill. There is no daily reservation. The Logic App container has no workflow yet, so it does not send mail. Tear down with `./scripts/teardown.sh` when the proof is finished. The nightly delete removes the group only, and it will not remove the budget or the diagnostic setting.
+The budget amount of 200 is a warning line, not a charge and not a cap. The workspace bills for gigabytes ingested under `PerGB2018`. Forwarding the subscription activity log can add to that bill. There is no daily reservation. The Logic App container has no workflow yet, so it does not send mail. Tear down with `./scripts/teardown.sh` when the proof is finished. The group is tagged `lifetime=keep`, so the nightly delete will not remove it. The budget and the diagnostic setting are subscription scoped and would survive a sweep anyway.
 
 ## Going further
 
@@ -347,4 +349,5 @@ The budget amount of 200 is a warning line, not a charge and not a cap. The work
 - **Plan on November 26, 2026.** After that fix, `terraform plan -input=false` printed `Plan: 6 to add, 0 to change, 0 to destroy.` The six are the group, the workspace, the action group, the budget, the Logic App, and the diagnostic setting. The email printed as `(sensitive value)`.
 - **Apply on November 26, 2026.** `terraform apply -auto-approve -input=false` printed `Apply complete! Resources: 6 added, 0 changed, 0 destroyed.` Names: `rg-cost-poc-zeon01`, `log-cost`, `ag-cost`, `budget-cost-zeon01`, `logic-cost`, `diag-cost-zeon01`. State is the remote blob `cost-dashboard.tfstate`. `az group exists --name rg-cost-poc-zeon01` printed `true`. `./scripts/verify.sh` printed 9 PASS and 1 FAIL. Line 6 failed because Cost Management returned no month-to-date rows. That is not a spend crossing and is not invented as a pass. Verify line 10: `terraform plan` reported no changes.
 - **GitHub Plan on pull request 1, 26 Nov 2026.** Run `45925153155` failed in the Plan step. Sign-in with OpenID Connect, format, init, and validate passed. The error text was `No value for required variable` on `alert_email`. There was no `Plan:` line. The subscription budget and the diagnostic setting were not reached, so this run does not show whether the GitHub identity can read them.
-- **GitHub Plan rerun, 29 Nov 2026.** The reusable plan and apply jobs now pass optional `TF_VAR_alert_email`. The secret is set on this repo. The rerun of `45925153155` still failed in Plan: `403 AuthorizationFailed` reading `rg-cost-poc-zeon01`. The group check that day printed `false`. The Entra app is still there (count 1). This is the group-scoped Contributor limit after a `lifetime=1d` sweep, not an OpenID Connect failure.
+- **GitHub Plan rerun, 29 Nov 2026 afternoon.** The reusable plan and apply jobs now pass optional `TF_VAR_alert_email`. The secret is set on this repo. The rerun of `45925153155` still failed in Plan: `403 AuthorizationFailed` reading `rg-cost-poc-zeon01`. The group check that day printed `false`. The Entra app is still there (count 1). This is the group-scoped Contributor limit after a `lifetime=1d` sweep, not an OpenID Connect failure.
+- **Keep tag, 29 Nov 2026 evening.** Zeon set `lifetime=keep` so the pipeline group survives the nightly sweep. Laptop apply printed `Apply complete! Resources: 4 added, 0 changed, 0 destroyed.` `az group show --query tags.lifetime` printed `keep`. Pipeline-foundation apply printed `Apply complete! Resources: 1 added, 0 changed, 0 destroyed` (`github_pipeline_contributor`). `./scripts/verify.sh` printed 10 PASS. Tear down is still `terraform destroy`, not the sweep.
