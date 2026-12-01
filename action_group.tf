@@ -8,7 +8,8 @@
 # This file does not register it.
 #
 # The Logic App is a separate resource. Its email step is a portal click,
-# so this group does not call the Logic App.
+# so this group does not call the Logic App. ignore_changes on
+# logic_app_receiver keeps the portal attachment on ag-cost.
 #
 # local.tags includes created, which changes on every plan, so created
 # is ignored after the first apply.
@@ -27,6 +28,9 @@ resource "azurerm_monitor_action_group" "email_alerts" {
   tags = local.tags
 
   lifecycle {
-    ignore_changes = [tags["created"]]
+    ignore_changes = [
+      tags["created"],
+      logic_app_receiver,
+    ]
   }
 }

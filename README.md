@@ -88,7 +88,9 @@ Do not commit `.env`.
 *Automated by `logic_app.tf`.*
 
 1. The Logic App name is `logic-cost`. The workflow steps are not in Terraform.
-2. The HTTP trigger and the Office 365 email step are clicks in the portal after the container exists.
+2. The published workflow has an HTTP trigger named `When_a_HTTP_request_is_received` and an action named `Send_an_email_(V2)`. The Office 365 connection is `office365`.
+3. `ag-cost` has a Logic App receiver named `logic-cost`. The callback address is not in this repository. A budget alert can send two emails: one from `owner-email` and one from this Logic App.
+4. `action_group.tf` only has the email receiver. A later `terraform apply` can remove the Logic App receiver.
 
 <!-- ![Empty Logic App logic-cost](docs/images/step-06-logic-app.png) -->
 
@@ -235,7 +237,7 @@ flowchart LR
         diag["diag-cost-zeon01<br/>Diagnostic setting"]
         subgraph rg["rg-cost-poc-zeon01"]
             ag["ag-cost<br/>Action group"]
-            logic["logic-cost<br/>Logic App · empty container"]
+            logic["logic-cost<br/>Logic App · HTTP and email"]
             law["log-cost<br/>Log Analytics workspace"]
             wb["Cost workbook<br/>not written yet"]
         end
@@ -243,8 +245,8 @@ flowchart LR
 
     budget -- "alert at 50 · 100 · 200" --> ag
     ag -- "email" --> inbox
-    ag -. "not connected" .-> logic
-    logic -. "Office 365 email step · portal click" .-> inbox
+    ag -- "logic app receiver" --> logic
+    logic -- "Office 365 email" --> inbox
     actlog -- "copies events" --> diag
     diag -- "activity logs" --> law
     law -. "query · planned" .-> wb
@@ -260,7 +262,7 @@ flowchart LR
     class gha,wb planned
 ```
 
-*Caption: The subscription budget warns the action group at 50, 100, and 200 of actual spend, and the action group emails the owner. The activity log is copied into a Log Analytics workspace by a subscription diagnostic setting. The budget and that setting sit outside the resource group, so the nightly delete skips them. The Logic App email step is a portal click and is not connected to the action group. GitHub Actions is drawn as planned because the three Azure secrets and the projects map are not set.*
+*Caption: The subscription budget warns the action group at 50, 100, and 200 of actual spend. The action group emails the owner and calls `logic-cost`, which sends a second Office 365 email. The callback address is not in this repository. The activity log is copied into a Log Analytics workspace by a subscription diagnostic setting. The budget and that setting sit outside the resource group, so the nightly delete skips them.*
 
 How to read this diagram: solid arrows are the path spend alerts and activity logs take. Dashed arrows are a portal click, a planned query, or a pipeline that is not wired. Azure resources are blue. The laptop and the inbox are gray. Outlined nodes are not built yet.
 
@@ -288,7 +290,7 @@ A subscription budget and an activity-log workspace can warn a person before a b
 
 **Live, 29 Nov 2026 (afternoon):** `az group exists --name rg-cost-poc-zeon01` printed `false`. Keep state group printed `true`. `budget-cost-zeon01` is still listed (subscription scoped; the sweep does not delete it). After `TF_VAR_alert_email` was added as a GitHub secret and passed through the reusable plan job, the same run reran. OpenID Connect, format, init, and validate passed. `TF_VAR_alert_email` was present (masked). Plan failed: `403 AuthorizationFailed` on `Microsoft.Resources/subscriptions/resourceGroups/read` for `rg-cost-poc-zeon01`. GitHub Contributor was on that group; the sweep removed the group and the assignment.
 
-**Live, 29 Nov 2026 (evening):** Recreated the group with `lifetime=keep` so the nightly sweep will not delete it again. Laptop apply: 4 added, 0 changed, 0 destroyed. `tags.lifetime` printed `keep`. Foundation apply: 1 added (`github_pipeline_contributor` on `rg-cost-poc-zeon01`). `./scripts/verify.sh` 10 PASS. GitHub Plan `46319686041` signed in and read the group, then failed `403` reading the subscription budget and `diag-cost-zeon01`. That is the group-scoped Contributor limit, not a missing group. Do not merge this pull request. Do not push `main`.
+**Live, 29 Nov 2026 (evening):** Recreated the group with `lifetime=keep` so the nightly sweep will not delete it again. Laptop apply: 4 added, 0 changed, 0 destroyed. `tags.lifetime` printed `keep`. Foundation apply: 1 added (`github_pipeline_contributor` on `rg-cost-poc-zeon01`). `./scripts/verify.sh` 10 PASS. GitHub Plan run `46319766705` signed in, had `TF_VAR_alert_email` (masked), and read the group. Plan then failed on the two subscription-scoped resources. `budget-cost-zeon01` returned `401 Unauthorized`. `diag-cost-zeon01` returned `403 AuthorizationFailed` on `Microsoft.Insights/diagnosticSettings/read`. The state lock was released. There was no `Plan:` line. That is the group-scoped Contributor limit. Do not merge this pull request. Do not push `main`.
 
 ## What's in this repository
 
@@ -303,6 +305,7 @@ log_analytics.tf           log-cost
 action_group.tf            ag-cost
 budget.tf                  budget-cost-zeon01
 logic_app.tf               logic-cost, empty
+walkthrough.tf             logic-walkthrough, extra for the plan demo
 diagnostic.tf              diag-cost-zeon01
 outputs.tf                 six names, no ids
 scripts/verify.sh          ten checks after apply
@@ -351,4 +354,4 @@ The budget amount of 200 is a warning line, not a charge and not a cap. The work
 - **GitHub Plan on pull request 1, 26 Nov 2026.** Run `45925153155` failed in the Plan step. Sign-in with OpenID Connect, format, init, and validate passed. The error text was `No value for required variable` on `alert_email`. There was no `Plan:` line. The subscription budget and the diagnostic setting were not reached, so this run does not show whether the GitHub identity can read them.
 - **GitHub Plan rerun, 29 Nov 2026 afternoon.** The reusable plan and apply jobs now pass optional `TF_VAR_alert_email`. The secret is set on this repo. The rerun of `45925153155` still failed in Plan: `403 AuthorizationFailed` reading `rg-cost-poc-zeon01`. The group check that day printed `false`. The Entra app is still there (count 1). This is the group-scoped Contributor limit after a `lifetime=1d` sweep, not an OpenID Connect failure.
 - **Keep tag, 29 Nov 2026 evening.** Zeon set `lifetime=keep` so the pipeline group survives the nightly sweep. Laptop apply printed `Apply complete! Resources: 4 added, 0 changed, 0 destroyed.` `az group show --query tags.lifetime` printed `keep`. Pipeline-foundation apply printed `Apply complete! Resources: 1 added, 0 changed, 0 destroyed` (`github_pipeline_contributor`). `./scripts/verify.sh` printed 10 PASS. Tear down is still `terraform destroy`, not the sweep.
-- **GitHub Plan after keep, 29 Nov 2026 evening.** Run `46319686041` signed in with OpenID Connect and read `rg-cost-poc-zeon01`. Plan then failed `403` retrieving the subscription budget and `Microsoft.Insights/diagnosticSettings/read` for `diag-cost-zeon01`. GitHub Contributor is on the group only. Do not grant subscription-wide rights without a go.
+- **GitHub Plan after keep, 29 Nov 2026 evening.** Run `46319766705` signed in with OpenID Connect and read `rg-cost-poc-zeon01`. `TF_VAR_alert_email` was present and masked. Plan then failed. Exact text: `401 Unauthorized` reading Scoped Budget `budget-cost-zeon01`, and `403 AuthorizationFailed` on `Microsoft.Insights/diagnosticSettings/read` for `diag-cost-zeon01`. The state lock was released. GitHub Contributor is on the group only. Do not grant subscription-wide rights without a go.

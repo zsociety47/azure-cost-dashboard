@@ -101,6 +101,12 @@ variable "diagnostic_setting_name" {
   default     = "diag-cost-zeon01"
 }
 
+variable "walkthrough_logic_app_name" {
+  description = "Empty Logic App the pull-request job can plan. Not logic-cost. Contributor on the resource group can add this. It cannot add a budget."
+  type        = string
+  default     = "logic-walkthrough"
+}
+
 variable "diagnostic_log_categories" {
   description = "Activity log categories copied into the workspace. Each category can incur ingestion charges."
   type        = list(string)
