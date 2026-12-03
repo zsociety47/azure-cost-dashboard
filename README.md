@@ -53,7 +53,7 @@ Do not commit `.env`.
 1. The group name is `rg-cost-poc-zeon01`, in East US.
 2. The tags include `lifetime = keep`, `owner`, `project`, and `created`. The nightly delete only removes `lifetime = 1d`. This group stays because GitHub Contributor for the shared pipeline sits on it.
 
-<!-- ![Resource group tags, including lifetime keep](docs/images/step-02-resource-group.png) -->
+![Resource group tags, including lifetime keep](docs/images/step-02-resource-group.png)
 
 ### Step 3: Create the workspace
 
@@ -62,7 +62,7 @@ Do not commit `.env`.
 1. The workspace name is `log-cost`.
 2. The pricing is `PerGB2018`, which bills for data ingested. Retention is 30 days. There is no daily reservation.
 
-<!-- ![Workspace sku PerGB2018 and retention 30](docs/images/step-03-workspace.png) -->
+![Workspace pricing tier Pay-as-you-go, per gigabyte](docs/images/step-03-workspace.png)
 
 ### Step 4: Create the action group
 
@@ -71,7 +71,7 @@ Do not commit `.env`.
 1. The action group name is `ag-cost`. The short name is `costalerts`.
 2. One email receiver is named `owner-email`. The address comes from `TF_VAR_alert_email`.
 
-<!-- ![Action group with the address cropped out](docs/images/step-04-action-group.png) -->
+![Action group ag-cost, receivers owner-email and logic-cost](docs/images/step-04-action-group.png)
 
 ### Step 5: Create the subscription budget
 
@@ -81,7 +81,7 @@ Do not commit `.env`.
 2. Alerts fire at 25, 50, and 100 percent of actual spend, and only when spend goes above the line. Each alert contacts `ag-cost`.
 3. This budget is not inside the resource group. Deleting the group does not delete it.
 
-<!-- ![Budget amount 200 and the three thresholds, address cropped out](docs/images/step-05-budget.png) -->
+![Budget amount 200 USD and alerts at 25, 50, and 100 percent](docs/images/step-05-budget.png)
 
 ### Step 6: Create the Logic App container
 
@@ -92,7 +92,9 @@ Do not commit `.env`.
 3. `ag-cost` has a Logic App receiver named `logic-cost`. The callback address is not in this repository. A budget alert can send two emails: one from `owner-email` and one from this Logic App.
 4. `action_group.tf` only has the email receiver. A later `terraform apply` can remove the Logic App receiver.
 
-<!-- ![Empty Logic App logic-cost](docs/images/step-06-logic-app.png) -->
+![logic-cost with an HTTP trigger and Send an email (V2)](docs/images/step-06-logic-app.png)
+
+![Office 365 connection office365 with status Connected](docs/images/step-06c-office365.png)
 
 ### Step 7: Forward the activity log
 
@@ -291,6 +293,10 @@ A subscription budget and an activity-log workspace can warn a person before a b
 **Live, 29 Nov 2026 (afternoon):** `az group exists --name rg-cost-poc-zeon01` printed `false`. Keep state group printed `true`. `budget-cost-zeon01` is still listed (subscription scoped; the sweep does not delete it). After `TF_VAR_alert_email` was added as a GitHub secret and passed through the reusable plan job, the same run reran. OpenID Connect, format, init, and validate passed. `TF_VAR_alert_email` was present (masked). Plan failed: `403 AuthorizationFailed` on `Microsoft.Resources/subscriptions/resourceGroups/read` for `rg-cost-poc-zeon01`. GitHub Contributor was on that group; the sweep removed the group and the assignment.
 
 **Live, 29 Nov 2026 (evening):** Recreated the group with `lifetime=keep` so the nightly sweep will not delete it again. Laptop apply: 4 added, 0 changed, 0 destroyed. `tags.lifetime` printed `keep`. Foundation apply: 1 added (`github_pipeline_contributor` on `rg-cost-poc-zeon01`). `./scripts/verify.sh` 10 PASS. GitHub Plan run `46319766705` signed in, had `TF_VAR_alert_email` (masked), and read the group. Plan then failed on the two subscription-scoped resources. `budget-cost-zeon01` returned `401 Unauthorized`. `diag-cost-zeon01` returned `403 AuthorizationFailed` on `Microsoft.Insights/diagnosticSettings/read`. The state lock was released. There was no `Plan:` line. That is the group-scoped Contributor limit. Do not merge this pull request. Do not push `main`.
+
+**Live, 2 Dec 2026:** `terraform apply` of the saved plan printed `Apply complete! Resources: 1 added, 0 changed, 0 destroyed.` The added resource is `logic-walkthrough`. `az logic workflow show` printed `state=Enabled`, empty triggers, empty actions. `logic-cost` was not changed.
+
+![logic-walkthrough designer with no trigger](docs/images/step-06b-walkthrough.png)
 
 ## What's in this repository
 

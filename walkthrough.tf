@@ -1,7 +1,7 @@
 # A second empty Logic App in the cost group.
-# The pull-request job plans this. It does not apply. Merge to
-# main is what would create it. Contributor on rg-cost-poc-zeon01
-# can add this app. It cannot add a subscription budget.
+# Laptop apply on 2 Dec 2026 created it. It has no trigger.
+# Contributor on rg-cost-poc-zeon01 can add this app.
+# It cannot add a subscription budget.
 #
 # walkthrough is the role. logic-cost is the real container.
 # The HTTP trigger stays off this app.
