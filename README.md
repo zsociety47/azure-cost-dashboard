@@ -104,7 +104,7 @@ Do not commit `.env`.
 2. It copies the Administrative, Security, and Policy categories into `log-cost`.
 3. This setting is not inside the resource group. Copying these logs can incur ingestion charges.
 
-<!-- ![Diagnostic setting with the three categories](docs/images/step-07-diagnostic.png) -->
+![Diagnostic setting with the three categories](docs/images/step-07-diagnostic.png)
 
 ### Step 8: Check the live resources
 
