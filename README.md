@@ -15,6 +15,12 @@ Not recorded yet.
 
 Part of [Cloud Projects](https://github.com/zsociety47/cloud-projects). Technical details are in [Technical findings](#technical-findings) at the bottom.
 
+The picture below is the reference drawing, redrawn on 7 Dec 2026. Its editable source is `docs/architecture/architecture.svg`. The [Architecture](#architecture) diagram is the live map. If a name disagrees, the Terraform files win.
+
+![Cost visibility on Azure: the budget, action group, Logic App, activity log copy, and what GitHub Actions can reach](docs/architecture/architecture.png)
+
+*The $200 subscription budget calls `ag-cost` at $50, $100, and $200 of actual spend. `ag-cost` emails the owner and calls `logic-cost`, which sends a second email. GitHub Actions reaches the resource group only. The Mermaid under [Architecture](#architecture) is the live map of the files.*
+
 ---
 
 ## Project Steps
@@ -225,11 +231,7 @@ Type `rg-cost-poc-zeon01`, then type `yes` for Terraform's own prompt. Nothing i
 
 ## Architecture
 
-The picture is the reference drawing, redrawn on 7 Dec 2026 from the map below. Its editable source is `docs/architecture/architecture.svg`. The Mermaid map under it is the live one and changes with the code.
-
-![Cost visibility on Azure: the budget, action group, Logic App, activity log copy, and what GitHub Actions can reach](docs/architecture/architecture.png)
-
-*Caption: The $200 subscription budget calls `ag-cost` at $50, $100, and $200 of actual spend. `ag-cost` emails the owner and calls `logic-cost`, which sends a second email. GitHub Actions reaches the resource group only.*
+The picture above is the reference drawing. The Mermaid below is the live map of the files. Names come from the Terraform.
 
 ```mermaid
 flowchart LR
