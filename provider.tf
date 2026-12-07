@@ -13,8 +13,9 @@
 provider "azurerm" {
   # Do not register Azure resource providers during apply.
   # Microsoft.Insights, Microsoft.Logic, and Microsoft.OperationalInsights
-  # are not registered yet. Register those three by name before apply,
-  # so the change is visible. An apply must not register them as a side effect.
+  # were registered by hand before the 26 Nov 2026 apply. On a new subscription,
+  # register those three by name before apply, so the change is visible.
+  # An apply must not register them as a side effect.
   resource_provider_registrations = "none"
 
   # The shared state account has shared keys off. When backend.tf is added,

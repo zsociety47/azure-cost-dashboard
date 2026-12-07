@@ -4,7 +4,7 @@
 #
 # short_name is what a text message would show. Azure allows 12 characters.
 # use_common_alert_schema makes the email body the same shape for every alert.
-# Microsoft.Insights is not registered yet. Register it before apply.
+# Microsoft.Insights was registered by hand before the 26 Nov 2026 apply.
 # This file does not register it.
 #
 # The Logic App is a separate resource. Its email step is a portal click,

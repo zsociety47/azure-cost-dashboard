@@ -11,7 +11,7 @@ Not recorded yet.
 - **What it is:** a monthly budget on the Azure subscription, plus a workspace that receives the subscription activity log. The budget emails an action group at 25, 50, and 100 percent of 200. It does not stop spending.
 - **What's automated:** Terraform creates the resource group, the Log Analytics workspace, the action group, the budget, an empty Logic App, and the diagnostic setting. `./scripts/verify.sh` checks them after they exist. `./scripts/teardown.sh` removes them after the resource group name is typed.
 - **Why it's secure:** the alert address is not in the repository. State is stored in a shared account with shared keys off, and Terraform signs in with Microsoft Entra. The published outputs are names only.
-- **Result:** Laptop apply 26 Nov 2026: 6 added. Sweep deleted the group (`lifetime=1d`). **Live 29 Nov 2026 evening:** group recreated with `lifetime=keep`. `az group exists --name rg-cost-poc-zeon01` printed `true`. `az group show --query tags.lifetime` printed `keep`. Laptop apply: 4 added (group, workspace, action group, Logic App); budget and diagnostic were leftovers. `terraform plan` then printed no changes. `./scripts/verify.sh` 10 PASS. Pipeline-foundation apply: 1 added (GitHub Contributor on the new group). GitHub Plan on [pull request 1](https://github.com/zsociety47/azure-cost-dashboard/pull/1) is the next check. Do not merge. Do not push `main`.
+- **Result:** Laptop apply 26 Nov 2026: 6 added. Sweep deleted the group (`lifetime=1d`). **Live 29 Nov 2026 evening:** group recreated with `lifetime=keep`. `az group exists --name rg-cost-poc-zeon01` printed `true`. `az group show --query tags.lifetime` printed `keep`. Laptop apply: 4 added (group, workspace, action group, Logic App); budget and diagnostic were leftovers. `terraform plan` then printed no changes. `./scripts/verify.sh` 10 PASS. Pipeline-foundation apply: 1 added (GitHub Contributor on the new group). GitHub Plan on [pull request 1](https://github.com/zsociety47/azure-cost-dashboard/pull/1) ran and failed (run `47843843316`): it read the group, then got `401` reading `budget-cost-zeon01` and `403` reading `diag-cost-zeon01`. There is no `Plan:` line. Do not merge. Do not push `main`.
 
 Part of [Cloud Projects](https://github.com/zsociety47/cloud-projects). Technical details are in [Technical findings](#technical-findings) at the bottom.
 
@@ -90,7 +90,8 @@ Do not commit `.env`.
 1. The Logic App name is `logic-cost`. The workflow steps are not in Terraform.
 2. The published workflow has an HTTP trigger named `When_a_HTTP_request_is_received` and an action named `Send_an_email_(V2)`. The Office 365 connection is `office365`.
 3. `ag-cost` has a Logic App receiver named `logic-cost`. The callback address is not in this repository. A budget alert can send two emails: one from `owner-email` and one from this Logic App.
-4. `action_group.tf` only has the email receiver. A later `terraform apply` can remove the Logic App receiver.
+4. `action_group.tf` only has the email receiver. The Logic App receiver was attached by hand, and `ignore_changes` on `logic_app_receiver` tells Terraform to leave it alone.
+5. The `office365` connection page shows status Connected. The same page shows a banner: Test connection failed, Error 'Unauthorized'. Test was not clicked, so this repository does not show a delivered email.
 
 ![logic-cost with an HTTP trigger and Send an email (V2)](docs/images/step-06-logic-app.png)
 
@@ -183,7 +184,7 @@ terraform plan -input=false
 
 Read the plan. This configuration adds six resources: the group, the workspace, the action group, the budget, the Logic App, and the diagnostic setting. A plan that contains `/subscriptions/` is not a screenshot.
 
-Three resource providers were not registered when these files were written: `Microsoft.Insights`, `Microsoft.Logic`, and `Microsoft.OperationalInsights`. `Microsoft.Consumption` was already registered. Register the three by name before apply, so the change is visible. An apply must not register them as a side effect.
+Three resource providers have to be registered by name on a new subscription: `Microsoft.Insights`, `Microsoft.Logic`, and `Microsoft.OperationalInsights`. `Microsoft.Consumption` was already registered. They were registered on 26 Nov 2026, before the first apply here, which is why `resource_provider_registrations` stays `none`. Register them before apply, so the change is visible. An apply must not register them as a side effect.
 
 ```bash
 az provider register --namespace Microsoft.Insights
@@ -191,11 +192,10 @@ az provider register --namespace Microsoft.Logic
 az provider register --namespace Microsoft.OperationalInsights
 ```
 
-Those three commands have not been run from this repository.
 
 ### Apply
 
-Do not apply until the plan has been read and the three providers are registered. Apply from the laptop. The GitHub identity, once it exists, is a Contributor on the resource group only. It cannot create the subscription budget or the subscription diagnostic setting.
+Do not apply until the plan has been read and the three providers are registered. Apply from the laptop. The GitHub identity is a Contributor on the resource group only. It cannot create the subscription budget or the subscription diagnostic setting.
 
 ```bash
 terraform apply -input=false
@@ -225,7 +225,11 @@ Type `rg-cost-poc-zeon01`, then type `yes` for Terraform's own prompt. Nothing i
 
 ## Architecture
 
-The design picture is still a draft at `docs/architecture/architecture-draft.png`. It is not the final picture. The map below is the live one.
+The picture is the reference drawing, redrawn on 7 Dec 2026 from the map below. Its editable source is `docs/architecture/architecture.svg`. The Mermaid map under it is the live one and changes with the code.
+
+![Cost visibility on Azure: the budget, action group, Logic App, activity log copy, and what GitHub Actions can reach](docs/architecture/architecture.png)
+
+*Caption: The $200 subscription budget calls `ag-cost` at $50, $100, and $200 of actual spend. `ag-cost` emails the owner and calls `logic-cost`, which sends a second email. GitHub Actions reaches the resource group only.*
 
 ```mermaid
 flowchart LR
@@ -315,7 +319,7 @@ scripts/verify.sh          ten checks after apply
 scripts/teardown.sh        typed name, then terraform destroy
 .github/workflows/         callers of the shared plan and apply workflows
 terraform.tfvars.example   copy for a later operator
-docs/architecture/         draft picture, not the final one
+docs/architecture/         architecture.png, .pdf, and the .svg source; the older draft stays beside them
 ```
 
 ## Security choices
@@ -328,14 +332,13 @@ docs/architecture/         draft picture, not the final one
 
 ## Cost
 
-The budget amount of 200 is a warning line, not a charge and not a cap. The workspace bills for gigabytes ingested under `PerGB2018`. Forwarding the subscription activity log can add to that bill. There is no daily reservation. The Logic App container has no workflow yet, so it does not send mail. Tear down with `./scripts/teardown.sh` when the proof is finished. The group is tagged `lifetime=keep`, so the nightly delete will not remove it. The budget and the diagnostic setting are subscription scoped and would survive a sweep anyway.
+The budget amount of 200 is a warning line, not a charge and not a cap. The workspace bills for gigabytes ingested under `PerGB2018`. Forwarding the subscription activity log can add to that bill. There is no daily reservation. The Logic App `logic-cost` has an HTTP trigger and a Send an email (V2) step, so a budget alert can send a second email. No alert has fired in this proof, because spend has stayed under the first line. Tear down with `./scripts/teardown.sh` when the proof is finished. The group is tagged `lifetime=keep`, so the nightly delete will not remove it. The budget and the diagnostic setting are subscription scoped and would survive a sweep anyway.
 
 ## Going further
 
-- Add the Cost Management workbook after the query is approved. It is not in this configuration.
-- Add the Logic App HTTP trigger and the Office 365 email step in the portal, then connect that app to the action group.
-- Register `Microsoft.Insights`, `Microsoft.Logic`, and `Microsoft.OperationalInsights` by name before the first apply.
-- After the resource group exists, add this repository to the shared pipeline's projects map and set the three Azure secrets. Until then, GitHub Actions cannot create the budget or the diagnostic setting.
+- Move the budget and the diagnostic setting into their own Terraform folder that only the laptop applies, so the pull request plan can pass without a wider GitHub role.
+- Put the Logic App steps in code, without the callback address, so Terraform describes the whole workflow.
+- Set a small test budget and watch both emails arrive, so the email path is proven and not only wired.
 
 ---
 

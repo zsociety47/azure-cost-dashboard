@@ -4,7 +4,7 @@
 # They are not in this file. A callback address is not written here.
 # ignore_changes keeps those portal fields. An apply must not wipe them.
 #
-# Microsoft.Logic is not registered yet. Register it before apply.
+# Microsoft.Logic was registered by hand before the 26 Nov 2026 apply.
 # This file does not register it.
 #
 # local.tags includes created, which changes on every plan, so created

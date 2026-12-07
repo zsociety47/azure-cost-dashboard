@@ -4,8 +4,8 @@
 #
 # PerGB2018 bills for the data ingested. There is no daily reservation.
 # retention_in_days = 30 is the shortest the workspace allows.
-# Microsoft.OperationalInsights is not registered yet. Register it
-# before apply. This file does not register it.
+# Microsoft.OperationalInsights was registered by hand before the 26 Nov 2026
+# apply. This file does not register it.
 #
 # local.tags includes created, which changes on every plan, so created
 # is ignored after the first apply.

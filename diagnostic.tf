@@ -9,7 +9,7 @@
 #
 # Administrative, Security, and Policy are the three categories in the export.
 # A diagnostic setting does not accept tags.
-# Microsoft.Insights is not registered yet. Register it before apply.
+# Microsoft.Insights was registered by hand before the 26 Nov 2026 apply.
 # This file does not register it.
 
 resource "azurerm_monitor_diagnostic_setting" "subscription_logs" {
