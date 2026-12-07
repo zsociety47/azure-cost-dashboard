@@ -225,12 +225,12 @@ Type `rg-cost-poc-zeon01`, then type `yes` for Terraform's own prompt. Nothing i
 
 ## Architecture
 
-The design picture is still a draft at `docs/architecture/architecture-draft.png`. It is not the final picture. The map below is the live one, and it follows the Terraform files.
+The design picture is still a draft at `docs/architecture/architecture-draft.png`. It is not the final picture. The map below is the live one.
 
 ```mermaid
 flowchart LR
     laptop["Your laptop<br/>terraform apply · Azure CLI login"]
-    gha["GitHub Actions<br/>not wired yet"]
+    gha["GitHub Actions<br/>wired · group only"]
     inbox["Owner's inbox"]
 
     subgraph sub["Azure subscription"]
@@ -240,8 +240,8 @@ flowchart LR
         subgraph rg["rg-cost-poc-zeon01"]
             ag["ag-cost<br/>Action group"]
             logic["logic-cost<br/>Logic App · HTTP and email"]
+            walk["logic-walkthrough<br/>Logic App · no trigger"]
             law["log-cost<br/>Log Analytics workspace"]
-            wb["Cost workbook<br/>not written yet"]
         end
     end
 
@@ -251,22 +251,19 @@ flowchart LR
     logic -- "Office 365 email" --> inbox
     actlog -- "copies events" --> diag
     diag -- "activity logs" --> law
-    law -. "query · planned" .-> wb
     laptop -- "terraform apply" --> sub
     gha -. "plan and apply · group contents only" .-> rg
 
     classDef azure fill:#0078d4,stroke:#005a9e,color:#fff
     classDef external fill:#6e7681,stroke:#484f58,color:#fff
-    classDef planned fill:#fff,stroke:#0078d4,color:#1f2328,stroke-dasharray:4 4
 
-    class budget,actlog,diag,ag,logic,law azure
-    class laptop,inbox external
-    class gha,wb planned
+    class budget,actlog,diag,ag,logic,walk,law azure
+    class laptop,gha,inbox external
 ```
 
-*Caption: The subscription budget warns the action group at 50, 100, and 200 of actual spend. The action group emails the owner and calls `logic-cost`, which sends a second Office 365 email. The callback address is not in this repository. The activity log is copied into a Log Analytics workspace by a subscription diagnostic setting. The budget and that setting sit outside the resource group, so the nightly delete skips them.*
+*Caption: The subscription budget warns the action group at 50, 100, and 200 of actual spend. The action group emails the owner and calls `logic-cost`, which sends a second Office 365 email. The callback address is not in this repository. `logic-walkthrough` is in the group, has no trigger, and is not connected to the action group. The activity log is copied into a Log Analytics workspace by a subscription diagnostic setting. The budget and that setting sit outside the resource group, so the nightly delete skips them. GitHub Actions can plan and apply what is inside the group. It cannot read the budget or the diagnostic setting.*
 
-How to read this diagram: solid arrows are the path spend alerts and activity logs take. Dashed arrows are a portal click, a planned query, or a pipeline that is not wired. Azure resources are blue. The laptop and the inbox are gray. Outlined nodes are not built yet.
+How to read this diagram: solid arrows are the path spend alerts and activity logs take. The dashed arrow is GitHub Actions. It reaches the resource group and does not reach the budget or the diagnostic setting. Azure resources are blue. The laptop, GitHub Actions, and the inbox are gray.
 
 ---
 
