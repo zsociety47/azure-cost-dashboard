@@ -44,7 +44,7 @@ Do not commit `.env`.
 1. Confirm the Azure CLI login is the subscription you mean to use.
 2. Leave `resource_provider_registrations = "none"`. An apply must not register providers as a side effect.
 
-<!-- ![Provider block with registrations set to none](docs/images/step-01-provider.png) -->
+![Provider block with registrations set to none](docs/images/step-01-provider.png)
 
 ### Step 2: Create the resource group
 
@@ -113,7 +113,7 @@ Do not commit `.env`.
 1. Run the script only after apply has created the resources.
 2. Ten lines print. Exit 0 means all ten passed. The script does not print the subscription id or the alert address.
 
-<!-- ![Verify script with ten PASS lines](docs/images/step-08-verify.png) -->
+![Verify script with ten PASS lines](docs/images/step-08-verify.png)
 
 ### Step 9: Clean up when you're done
 
@@ -123,7 +123,7 @@ Do not commit `.env`.
 2. Read the destroy plan and type `yes`.
 3. That removes the group, the budget, and the diagnostic setting. The nightly delete removes only the group.
 
-<!-- ![Teardown prompt asking for the resource group name](docs/images/step-09-teardown.png) -->
+![Teardown prompt asking for the resource group name](docs/images/step-09-teardown.png)
 
 ---
 
