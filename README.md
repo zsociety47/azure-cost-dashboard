@@ -94,10 +94,10 @@ Do not commit `.env`.
 *Automated by `logic_app.tf`.*
 
 1. The Logic App name is `logic-cost`. The workflow steps are not in Terraform.
-2. The published workflow has an HTTP trigger named `When_a_HTTP_request_is_received` and an action named `Send_an_email_(V2)`. The Office 365 connection is `office365`.
+2. The published workflow has an HTTP trigger named `When_a_HTTP_request_is_received` and an action named `Send_an_email_(V2)`. The connection is the Outlook.com connector.
 3. `ag-cost` has a Logic App receiver named `logic-cost`. The callback address is not in this repository. A budget alert can send two emails: one from `owner-email` and one from this Logic App.
 4. `action_group.tf` only has the email receiver. The Logic App receiver was attached by hand, and `ignore_changes` on `logic_app_receiver` tells Terraform to leave it alone.
-5. The `office365` connection page shows status Connected. The same page shows a banner: Test connection failed, Error 'Unauthorized'. Test was not clicked, so this repository does not show a delivered email.
+5. The picture under this list is the earlier Office 365 connection. The published send step now uses the Outlook.com connector. On 7 Dec 2026 a budget test reached `logic-cost`. `Send_an_email_(V2)` succeeded. The message arrived, and the mail provider placed it in the spam folder.
 
 ![logic-cost with an HTTP trigger and Send an email (V2)](docs/images/step-06-logic-app.png)
 
@@ -334,13 +334,13 @@ docs/architecture/         architecture.png, .pdf, and the .svg source; the olde
 
 ## Cost
 
-The budget amount of 200 is a warning line, not a charge and not a cap. The workspace bills for gigabytes ingested under `PerGB2018`. Forwarding the subscription activity log can add to that bill. There is no daily reservation. The Logic App `logic-cost` has an HTTP trigger and a Send an email (V2) step, so a budget alert can send a second email. No alert has fired in this proof, because spend has stayed under the first line. Tear down with `./scripts/teardown.sh` when the proof is finished. The group is tagged `lifetime=keep`, so the nightly delete will not remove it. The budget and the diagnostic setting are subscription scoped and would survive a sweep anyway.
+The budget amount of 200 is a warning line, not a charge and not a cap. The workspace bills for gigabytes ingested under `PerGB2018`. Forwarding the subscription activity log can add to that bill. There is no daily reservation. The Logic App `logic-cost` has an HTTP trigger and a Send an email (V2) step, so a budget alert can send a second email. No budget line has been crossed, because spend has stayed under the first line. A test on 7 Dec 2026 reached `logic-cost`. The Outlook.com send succeeded, and the message was delivered. The mail provider filed it as spam. Tear down with `./scripts/teardown.sh` when the proof is finished. The group is tagged `lifetime=keep`, so the nightly delete will not remove it. The budget and the diagnostic setting are subscription scoped and would survive a sweep anyway.
 
 ## Going further
 
 - Move the budget and the diagnostic setting into their own Terraform folder that only the laptop applies, so the pull request plan can pass without a wider GitHub role.
 - Put the Logic App steps in code, without the callback address, so Terraform describes the whole workflow.
-- Set a small test budget and watch both emails arrive, so the email path is proven and not only wired.
+- The 7 Dec 2026 send succeeded through the Outlook.com connector. The message was delivered and filed as spam. Mark that message as not spam so a later alert is not filed the same way.
 
 ---
 
