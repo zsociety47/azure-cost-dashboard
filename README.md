@@ -9,7 +9,7 @@ Not recorded yet.
 ## At a glance
 
 - **What it is:** a monthly budget on the Azure subscription, plus a workspace that receives the subscription activity log. The budget emails an action group at 25, 50, and 100 percent of 200. It does not stop spending.
-- **What's automated:** Terraform creates the resource group, the Log Analytics workspace, the action group, the budget, an empty Logic App, and the diagnostic setting. `./scripts/verify.sh` checks them after they exist. `./scripts/teardown.sh` removes them after the resource group name is typed.
+- **What's automated:** Terraform creates the resource group, the Log Analytics workspace, the action group, the budget, two Logic App containers, and the diagnostic setting. The HTTP trigger and the Outlook.com email step on `logic-cost` were added in the portal. `./scripts/verify.sh` checks the resources after they exist. `./scripts/teardown.sh` removes them after the resource group name is typed.
 - **Why it's secure:** the alert address is not in the repository. State is stored in a shared account with shared keys off, and Terraform signs in with Microsoft Entra. The published outputs are names only.
 - **Result:** Laptop apply 26 Nov 2026: 6 added. Sweep deleted the group (`lifetime=1d`). **Live 29 Nov 2026 evening:** group recreated with `lifetime=keep`. `az group exists --name rg-cost-poc-zeon01` printed `true`. `az group show --query tags.lifetime` printed `keep`. Laptop apply: 4 added (group, workspace, action group, Logic App); budget and diagnostic were leftovers. `terraform plan` then printed no changes. `./scripts/verify.sh` 10 PASS. Pipeline-foundation apply: 1 added (GitHub Contributor on the new group). GitHub Plan on [pull request 1](https://github.com/zsociety47/azure-cost-dashboard/pull/1) ran and failed (run `47843843316`): it read the group, then got `401` reading `budget-cost-zeon01` and `403` reading `diag-cost-zeon01`. There is no `Plan:` line. Do not merge. Do not push `main`.
 
@@ -97,11 +97,11 @@ Do not commit `.env`.
 2. The published workflow has an HTTP trigger named `When_a_HTTP_request_is_received` and an action named `Send_an_email_(V2)`. The connection is the Outlook.com connector.
 3. `ag-cost` has a Logic App receiver named `logic-cost`. The callback address is not in this repository. A budget alert can send two emails: one from `owner-email` and one from this Logic App.
 4. `action_group.tf` only has the email receiver. The Logic App receiver was attached by hand, and `ignore_changes` on `logic_app_receiver` tells Terraform to leave it alone.
-5. The picture under this list is the earlier Office 365 connection. The published send step now uses the Outlook.com connector. On 7 Dec 2026 a budget test reached `logic-cost`. `Send_an_email_(V2)` succeeded. The message arrived, and the mail provider placed it in the spam folder.
+5. The second picture is the Outlook.com connection named `outlook`. Status is Connected. On 7 Dec 2026 a budget test reached `logic-cost`. `Send_an_email_(V2)` succeeded. The message arrived, and the mail provider placed it in the spam folder.
 
 ![logic-cost with an HTTP trigger and Send an email (V2)](docs/images/step-06-logic-app.png)
 
-![Office 365 connection office365 with status Connected](docs/images/step-06c-office365.png)
+![Outlook.com connection outlook with status Connected](docs/images/step-06c-outlook.png)
 
 ### Step 7: Forward the activity log
 
@@ -254,7 +254,7 @@ flowchart LR
     budget -- "alert at 50 · 100 · 200" --> ag
     ag -- "email" --> inbox
     ag -- "logic app receiver" --> logic
-    logic -- "Office 365 email" --> inbox
+    logic -- "Outlook.com email" --> inbox
     actlog -- "copies events" --> diag
     diag -- "activity logs" --> law
     laptop -- "terraform apply" --> sub
@@ -267,7 +267,7 @@ flowchart LR
     class laptop,gha,inbox external
 ```
 
-*Caption: The subscription budget warns the action group at 50, 100, and 200 of actual spend. The action group emails the owner and calls `logic-cost`, which sends a second Office 365 email. The callback address is not in this repository. `logic-walkthrough` is in the group, has no trigger, and is not connected to the action group. The activity log is copied into a Log Analytics workspace by a subscription diagnostic setting. The budget and that setting sit outside the resource group, so the nightly delete skips them. GitHub Actions can plan and apply what is inside the group. It cannot read the budget or the diagnostic setting.*
+*Caption: The subscription budget warns the action group at 50, 100, and 200 of actual spend. The action group emails the owner and calls `logic-cost`, which sends a second email through the Outlook.com connection. On 7 Dec 2026 that send succeeded, and the mail provider filed the message as spam. The callback address is not in this repository. `logic-walkthrough` is in the group, has no trigger, and is not connected to the action group. The activity log is copied into a Log Analytics workspace by a subscription diagnostic setting. The budget and that setting sit outside the resource group, so the nightly delete skips them. GitHub Actions can plan and apply what is inside the group. It cannot read the budget or the diagnostic setting.*
 
 How to read this diagram: solid arrows are the path spend alerts and activity logs take. The dashed arrow is GitHub Actions. It reaches the resource group and does not reach the budget or the diagnostic setting. Azure resources are blue. The laptop, GitHub Actions, and the inbox are gray.
 

@@ -1,6 +1,8 @@
 # Architecture snippet (DRAFT, Oct 28, 2026)
 
-The live map is in the README. This file is the draft note. Names come from the Terraform files. `backend.tf` exists. Nothing is applied yet. GitHub Actions stays unwired until the three Azure secrets and the projects map are set.
+This file is the October draft. It is not the live map. The live map is the Architecture section of the README. The published send uses the Outlook.com connection named `outlook`.
+
+The notes below are the draft as it stood on Oct 28. Names come from the Terraform files. `backend.tf` exists. Nothing is applied yet. GitHub Actions stays unwired until the three Azure secrets and the projects map are set.
 
 ```mermaid
 flowchart LR
