@@ -66,9 +66,9 @@ variable "budget_amount" {
 }
 
 variable "budget_start_date" {
-  description = "First day of the budget, in RFC3339. Azure rejects a monthly start date outside the current month. The export used 2026-03-01, which is outside October 2026."
+  description = "First day of the budget, in RFC3339. Azure rejects a monthly start date outside the current month. The export used 2026-03-01. This apply is in November 2026, so the start is 2026-11-01."
   type        = string
-  default     = "2026-10-01T00:00:00Z"
+  default     = "2026-11-01T00:00:00Z"
 }
 
 variable "budget_threshold_percents" {
@@ -99,6 +99,12 @@ variable "diagnostic_setting_name" {
   description = "Subscription diagnostic setting that forwards the activity log to the workspace."
   type        = string
   default     = "diag-cost-zeon01"
+}
+
+variable "walkthrough_logic_app_name" {
+  description = "Empty Logic App the pull-request job can plan. Not logic-cost. Contributor on the resource group can add this. It cannot add a budget."
+  type        = string
+  default     = "logic-walkthrough"
 }
 
 variable "diagnostic_log_categories" {

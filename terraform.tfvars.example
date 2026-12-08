@@ -2,7 +2,8 @@
 # proof of concept. Change the resource group and the owner tag.
 # Do not put the alert email here. That stays in the environment.
 
-resource_group_name = "rg-cost-poc-yourname01"
+resource_group_name         = "rg-cost-poc-yourname01"
+walkthrough_logic_app_name  = "logic-walkthrough"
 
 tags = {
   project     = "08-azure-cost-dashboard"
